@@ -1,0 +1,25 @@
+# Lista de permissão: tudo fica de fora, menos o que está liberado abaixo.
+# Motivos de cada exclusão no README (seção "O que não está no repositório").
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/package.json
+!/package-lock.json
+!/requirements.txt
+!/render.mjs
+!/src/
+!/tools/
+!/docs/
+/docs/sessao/*
+!/docs/sessao/PEDIDO-ORIGINAL.md
+__pycache__/
+*.pyc
+# Só os manifestos de fontes e licenças dos originais (os arquivos baixados ficam de fora)
+!/assets/
+/assets/*
+!/assets/raw/
+/assets/raw/*
+!/assets/raw/s2/
+/assets/raw/s2/*
+!/assets/raw/s2/MANIFEST-*.md

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Comparação de tamanhos</title>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000;
+           font-family: 'Lato', 'Ubuntu', 'Noto Sans', sans-serif; color: #fff; }
+  #gl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: block; }
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+
+  /* escurecimento discreto atrás do cartão, para o texto continuar legível */
+  #scrim { position: absolute; left: 0; bottom: 0; width: 1100px; height: 560px;
+           background: radial-gradient(ellipse 85% 85% at 0% 100%, rgba(0,0,0,.62) 0%, rgba(0,0,0,.38) 45%, rgba(0,0,0,0) 100%); }
+
+  /* escurecimento discreto atrás da régua, para ela continuar legível sobre corpos grandes */
+  #scrim3 { position: absolute; right: 0; top: 0; width: 1400px; height: 200px;
+           background: radial-gradient(ellipse 52% 100% at 59% 0%, rgba(0,0,0,.50) 0%, rgba(0,0,0,.30) 45%, rgba(0,0,0,0) 100%); }
+  #scrim2 { position: absolute; right: 0; bottom: 0; width: 900px; height: 260px;
+           background: radial-gradient(ellipse 80% 90% at 100% 100%, rgba(0,0,0,.42) 0%, rgba(0,0,0,.22) 50%, rgba(0,0,0,0) 100%); }
+  #cat { position: absolute; left: 96px; top: 70px; font-size: 15px; font-weight: 700; letter-spacing: .32em;
+         text-transform: uppercase; color: rgba(255,255,255,.62); }
+  #cat .n { color: rgba(255,255,255,.34); margin-right: 14px; font-weight: 400; }
+
+  .card { position: absolute; left: 96px; bottom: 78px; width: 640px; opacity: 0;
+          text-shadow: 0 1px 14px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.6); }
+  .card .type { font-size: 16px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #9fc4ff; }
+  .card .name { font-size: 70px; font-weight: 300; line-height: 1.08; letter-spacing: .005em; margin: 4px 0 12px -3px; }
+  .card .rule { width: 56px; height: 2px; background: rgba(255,255,255,.55); margin-bottom: 16px; }
+  .card .row { display: flex; align-items: baseline; margin: 7px 0; }
+  .card .k { flex: 0 0 132px; font-size: 13px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  .card .v { font-size: 24px; font-weight: 400; color: rgba(255,255,255,.95); line-height: 1.25; }
+  .card .v small { font-size: 18px; color: rgba(255,255,255,.62); }
+  .card .fact { margin-top: 14px; font-size: 22px; font-style: italic; font-weight: 300; color: rgba(255,255,255,.86); line-height: 1.3; }
+  .card .credit { margin-top: 12px; font-size: 13.5px; letter-spacing: .06em; color: rgba(255,255,255,.42); }
+  .card .credit b { font-weight: 700; color: rgba(255,214,150,.78); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; margin-right: 8px; }
+
+  .tag { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 15px; font-weight: 700;
+         letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.85); text-shadow: 0 1px 8px rgba(0,0,0,.95); }
+  .tag .t { position: absolute; left: 0; transform: translateX(-50%); padding-left: .22em; }
+  .tag .ln { position: absolute; left: -0.5px; width: 1px; background: rgba(255,255,255,.5); }
+  .tag.below .ln { top: 0; height: 20px; }  .tag.below .t { top: 26px; }
+  .tag.above .ln { bottom: 0; height: 20px; } .tag.above .t { bottom: 26px; }
+  .tag.side .t { transform: translateX(-100%); padding-left: 0; padding-right: 0; left: 6px; }
+  .tag .sub { display: block; font-size: 11.5px; font-weight: 400; letter-spacing: .1em; text-transform: none; color: rgba(255,255,255,.55); text-align: center; margin-top: 3px; }
+
+  .ring { position: absolute; left: 0; top: 0; opacity: 0; border: 1.5px dashed rgba(190,215,255,.9); border-radius: 50%; box-sizing: border-box; }
+  .mark { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: .14em;
+          text-transform: uppercase; color: rgba(255,255,255,.82); text-shadow: 0 1px 8px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
+  .mark i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border: 1px solid rgba(255,255,255,.75); border-radius: 50%; box-sizing: border-box; }
+  .mark span { position: absolute; top: -9px; }
+  .mark.r span { left: 12px; } .mark.l span { right: 12px; }
+  .mark.g i { display: none; } .mark.g.r span { left: 20px; } .mark.g.l span { right: 20px; }   /* galáxia desenhada: sem o círculo por cima */
+  .mark.u span { left: 0; top: -30px; transform: translateX(-50%); } .mark.d span { left: 0; top: 12px; transform: translateX(-50%); }
+  #scale .lbl small { font-size: 13px; color: rgba(255,255,255,.6); }
+  #scale { position: absolute; right: 96px; bottom: 96px; text-align: right; }
+  #scale .lbl { font-size: 17px; font-weight: 400; letter-spacing: .08em; color: rgba(255,255,255,.88); margin-bottom: 8px; text-shadow: 0 0 10px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.9); }
+  #scale .bar { position: relative; height: 7px; margin-left: auto; border: 1.5px solid rgba(255,255,255,.8); border-top: none; box-sizing: border-box; filter: drop-shadow(0 0 3px rgba(0,0,0,.9)); }
+  #note { position: absolute; right: 96px; bottom: 58px; font-size: 13.5px; letter-spacing: .07em; color: rgba(255,255,255,.5); text-shadow: 0 0 8px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,.9); }
+  .mark span em { display: block; margin-top: 5px; font-size: 14px; font-weight: 300; font-style: italic; letter-spacing: .03em;
+                  text-transform: none; color: rgba(255,255,255,.80); opacity: 0; }
+
+  /* régua das potências de dez: do menor ao maior corpo do vídeo, com o corpo atual marcado */
+  #ruler { position: absolute; left: 0; top: 0; width: 1920px; height: 140px; opacity: 0;
+           text-shadow: 0 0 8px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,.9); }
+  #ruler .track { position: absolute; height: 1px; background: rgba(255,255,255,.30); }
+  #ruler .trail { position: absolute; height: 1.5px; margin-top: -0.25px; background: rgba(159,196,255,.85); }
+  #ruler .dec { position: absolute; width: 1px; height: 4px; background: rgba(255,255,255,.30); }
+  #ruler .lm { position: absolute; width: 1px; height: 7px; background: rgba(255,255,255,.55); }
+  #ruler .lmt { position: absolute; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; letter-spacing: .16em;
+                text-transform: uppercase; color: rgba(255,255,255,.55); white-space: nowrap; }
+  #ruler .end { position: absolute; font-size: 12.5px; letter-spacing: .06em; color: rgba(255,255,255,.58); white-space: nowrap; }
+  #ruler .dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff;
+                box-shadow: 0 0 6px 1px rgba(159,196,255,.9); }
+  /* tamanho do salto durante a viagem, sob a categoria (canto livre: os corpos crescem à direita) */
+  #jump { position: absolute; left: 96px; top: 104px; white-space: nowrap; opacity: 0;
+          text-shadow: 0 1px 10px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,.9); }
+  #jump b { display: block; font-size: 34px; font-weight: 300; letter-spacing: .02em; color: rgba(255,255,255,.95); }
+  #jump small { display: block; margin-top: 2px; font-size: 13px; letter-spacing: .08em; color: rgba(255,255,255,.62); }
+
+  /* marcador que acompanha a Terra, o Sol e a Via Láctea até ficarem menores que um pixel */
+  .follow { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap;
+            text-shadow: 0 1px 8px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
+  .follow i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 1.2px solid rgba(159,196,255,.85);
+              border-radius: 50%; box-sizing: border-box; }
+  .follow span { position: absolute; right: 16px; top: 0; transform: translateY(-50%); text-align: right; }   /* à esquerda: lá só há corpos menores que um pixel */
+  .follow b { display: block; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.88); }
+  .follow em { display: block; margin-top: 3px; font-size: 15px; font-weight: 300; font-style: italic; color: rgba(255,255,255,.85); opacity: 0; }
+  /* mergulho final: nomes discretos de quem passa, aviso próprio e a frase sobre a Terra */
+  .mark.dv { font-size: 12.5px; letter-spacing: .16em; color: rgba(255,255,255,.74); }
+  .mark.dv i { border-color: rgba(255,255,255,.55); }
+  #note2 { position: absolute; right: 96px; bottom: 58px; font-size: 13.5px; letter-spacing: .07em; color: rgba(255,255,255,.5); opacity: 0;
+           text-shadow: 0 0 8px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,.9); }
+  #here { position: absolute; right: 1372px; top: 540px; transform: translateY(-50%); white-space: nowrap; opacity: 0;
+          font-size: 54px; font-weight: 300; letter-spacing: .01em; color: rgba(255,255,255,.95); text-shadow: 0 1px 16px rgba(0,0,0,.9); }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 1; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div id="hud">
+    <div id="scrim"></div>
+    <div id="scrim2"></div>
+    <div id="scrim3"></div>
+    <div id="cat"></div>
+    <div id="cards"></div>
+    <div id="tags"></div>
+    <div id="scale"><div class="lbl"></div><div class="bar"></div></div>
+    <div id="ruler"></div>
+    <div id="jump"><b></b><small></small></div>
+    <div id="follows"></div>
+    <div id="note">Tamanhos em escala real entre si · espaçamento entre os corpos, rotação e brilho fora de escala</div>
+    <div id="note2">Posições e tamanhos reais · Via Láctea, nuvem de Oort e estrelas distantes ilustradas · brilho e rotação fora de escala</div>
+    <div id="here">Você está aqui</div>
+    <div id="fade"></div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
